@@ -60,7 +60,7 @@ def main():
     random.shuffle(indexed_patients)
 
     # Iterate over the shuffled list
-    for i, patient in indexed_patients:
+    for i, patient in indexed_patients[:1]:
         result_file = os.path.join(results_folder, f"patient_{i}.json")
         if os.path.exists(result_file):
             continue

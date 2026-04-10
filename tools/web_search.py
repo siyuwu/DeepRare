@@ -8,6 +8,7 @@ from duckduckgo_search import DDGS
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
+from webdriver_manager.chrome import ChromeDriverManager
 
 from tools.page_fetch import fetch_page_content_and_summarize
 os.environ['DISPLAY'] = ':99'
@@ -52,8 +53,12 @@ def BingSearchTool(args, query: str, mini_handler, read_content: bool = True, re
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--blink-settings=imagesEnabled=false")  
 
-    service = Service(args.chrome_driver)
-    driver = webdriver.Chrome(service=service, options=options)
+    try:
+        service = Service(args.chrome_driver)
+        driver = webdriver.Chrome(service=service, options=options)
+    except Exception:
+        service = Service(ChromeDriverManager().install())
+        driver = webdriver.Chrome(service=service, options=options)
 
     driver.get(url)
 

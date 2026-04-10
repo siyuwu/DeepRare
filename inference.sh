@@ -10,7 +10,7 @@ SEARCH_ID="74f79cca226f84352"
 GOOGLE_API="Your_Google_API_Key_Here"
 
 # dataset name
-DATASET_NAME="mygene"
+DATASET_NAME="RAMEDIS"
 
 # base model
 # You can change the model to 'openai', 'deepseek', 'gemini', or 'claude'
@@ -26,7 +26,7 @@ GEMINI_APIKEY="your_gemini_api_key"
 CLAUDE_APIKEY="your_claude_api_key"
 
 python main.py \
-    --model openai \
+    --model claude \
     --dataset_name $DATASET_NAME \
     --search_engine bing \
     --openai_apikey $OPENAI_APIKEY \
@@ -36,7 +36,7 @@ python main.py \
     --gemini_apikey $GEMINI_APIKEY \
     --gemini_model gemini-2.0-flash \
     --claude_apikey $CLAUDE_APIKEY \
-    --claude_model claude-3-7-sonnet-20250219 \
+    --claude_model claude-sonnet-4-6 \
     --chrome_driver $SERVICE_PATH \
     --google_api $GOOGLE_API \
     --search_engine_id $SEARCH_ID \

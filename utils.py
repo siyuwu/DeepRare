@@ -43,7 +43,7 @@ def set_up_args():
     parser.add_argument('--gemini_apikey', type=str, default='')
     parser.add_argument('--gemini_model', type=str, default='', choices=['gemini-2.0-pro-exp', 'gemini-2.0-flash-exp', 'gemini-2.0-flash', 'gemini-1.5-pro', 'gemini-1.5-flash-8b', 'gemini-1.5-flash'])
     parser.add_argument('--claude_apikey', type=str, default='')
-    parser.add_argument('--claude_model', type=str, default='', choices=['claude-3-7-sonnet-20250219', 'claude-3-7-sonnet-thinking'])
+    parser.add_argument('--claude_model', type=str, default='', choices=['claude-3-7-sonnet-20250219', 'claude-3-7-sonnet-thinking', 'claude-sonnet-4-6', 'claude-opus-4-6', 'claude-haiku-4-5-20251001'])
     parser.add_argument('--deepseek_apikey', type=str, default='') # pip install -U 'volcengine-python-sdk[ark]'
     parser.add_argument('--deepseek_model', type=str, default="deepseek-r1-250120")
     parser.add_argument('--uptodate_pwd', type=str, default='')
@@ -103,40 +103,51 @@ def set_up_data(args, eval_model, eval_tokenizer):
     pubmed_cases = pd.read_csv(args.similar_case_path)[['_id', 'case_report', 'embedding', 'diagnosis']]
     pubmed_cases['data_source'] = 'PubMed_cases'
 
-    xinhua_cases = pd.read_csv('dataset/xinhua_rag_0331.csv')
-    xinhua_cases = xinhua_cases[['门诊号', 'phenotype', 'embedding', 'orpha']].rename(
-        columns={'门诊号': '_id', 'phenotype': 'case_report',  'orpha': 'diagnosis'})
-    xinhua_cases['data_source'] = 'xinhua'
-    
     def map_disease(disease_mapping, disease_list):
         disease = [disease_mapping[disease] for disease in disease_list if disease in disease_mapping]
         return ', '.join(disease)
-        
-    disease_mapping = json.load(open(args.disease_mapping, "r", encoding="utf-8-sig"))    
-    xinhua_cases['diagnosis'] = xinhua_cases['diagnosis'].apply(lambda x: map_disease(disease_mapping, eval(x)))
-    
-    mimic_cases = pd.read_csv('dataset/mimic_rag.csv')
-    mimic_cases = mimic_cases[['note_id', 'phenotype', 'embedding', 'diagnosis']].rename(
-        columns={'note_id': '_id', 'phenotype': 'case_report'})
-    mimic_cases['data_source'] = 'mimic'
-    
-    rarebench_cases = pd.read_csv('dataset/rarebench_rag.csv')
-    rarebench_cases = rarebench_cases[['Department', 'Phenotype_detailed', 'embedding', 'Disease_detailed']].rename(
-        columns={'Department': '_id', 'Phenotype_detailed': 'case_report', 'Disease_detailed': 'diagnosis'})
-    rarebench_cases['data_source'] = 'rarebench'
-    
-    mygene_cases = pd.read_csv('dataset/mygene_rag.csv')
-    mygene_cases = mygene_cases[['rag_id', 'Phenotype_detailed', 'embedding', 'Disease_detailed']].rename(
-        columns={'rag_id': '_id', 'Phenotype_detailed': 'case_report', 'Disease_detailed': 'diagnosis'})
-    mygene_cases['data_source'] = 'mygene'
-    
-    ddd_cases = pd.read_csv('dataset/ddd_rag.csv')
-    ddd_cases = ddd_cases[['rag_id', 'Phenotype_detailed', 'embedding', 'Disease_detailed']].rename(
-        columns={'rag_id': '_id', 'Phenotype_detailed': 'case_report', 'Disease_detailed': 'diagnosis'})
-    ddd_cases['data_source'] = 'ddd'
+
+    all_cases = [pubmed_cases]
+
+    if os.path.exists('dataset/xinhua_rag_0331.csv'):
+        xinhua_cases = pd.read_csv('dataset/xinhua_rag_0331.csv')
+        xinhua_cases = xinhua_cases[['门诊号', 'phenotype', 'embedding', 'orpha']].rename(
+            columns={'门诊号': '_id', 'phenotype': 'case_report',  'orpha': 'diagnosis'})
+        xinhua_cases['data_source'] = 'xinhua'
+        disease_mapping = json.load(open(args.disease_mapping, "r", encoding="utf-8-sig"))
+        xinhua_cases['diagnosis'] = xinhua_cases['diagnosis'].apply(lambda x: map_disease(disease_mapping, eval(x)))
+        all_cases.append(xinhua_cases)
+
+    if os.path.exists('dataset/mimic_rag.csv'):
+        mimic_cases = pd.read_csv('dataset/mimic_rag.csv')
+        mimic_cases = mimic_cases[['note_id', 'phenotype', 'embedding', 'diagnosis']].rename(
+            columns={'note_id': '_id', 'phenotype': 'case_report'})
+        mimic_cases['data_source'] = 'mimic'
+        all_cases.append(mimic_cases)
+
+    if os.path.exists('dataset/rarebench_rag.csv'):
+        rarebench_cases = pd.read_csv('dataset/rarebench_rag.csv')
+        rarebench_cases = rarebench_cases[['Department', 'Phenotype_detailed', 'embedding', 'Disease_detailed']].rename(
+            columns={'Department': '_id', 'Phenotype_detailed': 'case_report', 'Disease_detailed': 'diagnosis'})
+        rarebench_cases['data_source'] = 'rarebench'
+        all_cases.append(rarebench_cases)
+
+    if os.path.exists('dataset/mygene_rag.csv'):
+        mygene_cases = pd.read_csv('dataset/mygene_rag.csv')
+        mygene_cases = mygene_cases[['rag_id', 'Phenotype_detailed', 'embedding', 'Disease_detailed']].rename(
+            columns={'rag_id': '_id', 'Phenotype_detailed': 'case_report', 'Disease_detailed': 'diagnosis'})
+        mygene_cases['data_source'] = 'mygene'
+        all_cases.append(mygene_cases)
+
+    if os.path.exists('dataset/ddd_rag.csv'):
+        ddd_cases = pd.read_csv('dataset/ddd_rag.csv')
+        ddd_cases = ddd_cases[['rag_id', 'Phenotype_detailed', 'embedding', 'Disease_detailed']].rename(
+            columns={'rag_id': '_id', 'Phenotype_detailed': 'case_report', 'Disease_detailed': 'diagnosis'})
+        ddd_cases['data_source'] = 'ddd'
+        all_cases.append(ddd_cases)
 
     # Combine the similar cases
-    similar_cases = pd.concat([pubmed_cases, xinhua_cases, mimic_cases, rarebench_cases, mygene_cases, ddd_cases], ignore_index=True)
+    similar_cases = pd.concat(all_cases, ignore_index=True)
     
     # drop empty embeddings
     similar_cases = similar_cases[similar_cases['embedding'].notna()]
